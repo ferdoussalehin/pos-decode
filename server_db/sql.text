@@ -1,0 +1,1 @@
+ALTER TABLE `sales` ADD `reference_no` VARCHAR(50) NULL AFTER `date`;

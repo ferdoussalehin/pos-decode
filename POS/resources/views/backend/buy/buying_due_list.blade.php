@@ -1,0 +1,196 @@
+@extends('backend.master')
+
+@section('content')
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-lg-12">
+                <div class="card mt-3">
+                    <div class="card-header bg-secondary text-white">
+                        <h4>Buying Due Lists</h4>
+                    </div>
+                    <div class="card-body">
+                        <table class="datatable_example table table-striped ">
+                            <thead>
+                                <tr>
+                                    <th scope="col">ID</th>
+                                    <th scope="col">Date of issue</th>
+                                    <th scope="col">Supplier Name</th>
+                                    <th scope="col">Contact</th>
+                                    <th scope="col">Total</th>
+                                    <th scope="col">Paid Amount</th>
+                                    <th scope="col">Due Amount</th>
+                                    <th scope="col">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+
+                                @foreach ($histories as $history)
+                                @php
+                                    $supplier_name = App\User::where('id',$history->user_id)->first();
+                                    $issueDate = Carbon\Carbon::createFromFormat('Y-m-d H:i:s', $history->created_at)->format('d M, Y');
+                                    $lastPaid = Carbon\Carbon::createFromFormat('Y-m-d H:i:s', $history->updated_at)->format('d M, Y');
+                                @endphp
+                                <tr>
+                                    <th scope="row">{{$history->id}}</th>
+                                    <th>{{$issueDate}}</th>
+                                    <td>{{$supplier_name->name}}</td>
+                                    <td>{{$supplier_name->contact}}</td>
+                                    <td><b class="text-info">{{$history->total}}</b> Taka</td>
+                                    <td><b class="text-success">{{$history->paid}}</b> Taka</td>
+                                    <td><b class="text-danger">{{$history->due}}</b> Taka</td>
+                                    <td>
+                                        @if($history->due != 0)
+                                            <a href="javascript:void(0)" data-toggle="tooltip" data-id="{{$history->id}}" class="editProduct btn btn-sm btn-warning mr-2"><i class="fab fa-btc"></i> </a>
+                                        @else
+                                            <a href="#" class="btn btn-sm btn-success "><i class="fas fa-clipboard-check"></i> </a>
+                                        @endif
+                                        <a href="{{url('print/single/buy/due/list')}}/{{$history->user_id}}" class="btn btn-sm btn-info"><i class="fas fa-file-pdf"></i> </a>
+                                    </td>
+                                </tr>
+                                @endforeach
+
+                            </tbody>
+                          </table>
+                          {{ $histories->links() }}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+{{--  Modal Start  --}}
+<div class="modal fade" id="ajaxModel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h4 class="modal-title" id="modelHeading"></h4>
+            </div>
+
+            <div class="modal-body">
+                 <form id="productForm" class="form-horizontal">
+                   <input type="hidden" name="modal_id" id="modal_id">
+                   <input type="hidden" name="user_id" id="user_id">
+                    <div class="form-group">
+                        <label for="supplier_name_modal" class="col-sm-8 control-label">Supplier Name</label>
+                        <div class="col-sm-12">
+                            <input type="text" class="form-control" id="supplier_name_modal" name="supplier_name_modal" placeholder="Enter Name" value="" readonly>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="net_payable_modal" class="col-sm-6 control-label">Total (Tk)</label>
+                        <div class="col-sm-12">
+                            <input type="number" min="0" class="form-control" id="net_payable_modal" name="net_payable_modal" placeholder="Net Payable" value="" readonly style="color:blue;font-weight:500">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <div class="row">
+                            <div class="col-lg-6 pr-0">
+                                <label class="col-sm-6 control-label">Paid (Tk)</label>
+                                <div class="col-sm-12 pr-0">
+                                    <input type="number" min="0" class="form-control" id="paid_modal" name="paid_modal" placeholder="Paid" value="" readonly style="color:green;font-weight:500">
+                                </div>
+                            </div>
+                            <div class="col-lg-6">
+                                <label class="col-sm-6 control-label">Due (Tk)</label>
+                                <div class="col-sm-12">
+                                    <input type="number" min="0" class="form-control" id="due_modal" name="due_modal" placeholder="Due" value="" readonly style="color:red;font-weight:500">
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                    <div class="form-group">
+                        <div class="row">
+                            <div class="col-lg-6 pr-0">
+                                <label class="col-sm-12 control-label">Payment Type :</label>
+                                <div class="col-sm-12 pr-0">
+                                    <select class="form-control" name="payment_type" required>
+                                        <option value="">Select One</option>
+                                        <option value="Cash">Cash</option>
+                                        <option value="Card">Card</option>
+                                        <option value="Check">Check</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="col-lg-6">
+                                <label class="col-sm-12 control-label">Paying Now (Tk)</label>
+                                <div class="col-sm-12">
+                                    <input type="number" min="0" class="form-control" id="pay_now_modal" name="pay_now_modal" placeholder="Pay Now" value="" required style="color:black;font-weight:500">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-sm-offset-2 col-sm-10">
+                        <button type="submit" class="btn btn-primary" id="saveBtn">Save Changes</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{{--  Modal End  --}}
+@endsection
+
+
+@section('footer_js')
+<script type="text/javascript">
+
+    $(document).ready(function () {
+        $('.datatable_example').DataTable({
+            dom: 'Bfrtip',
+            buttons: [
+                'excelHtml5',
+                'pdfHtml5'
+            ]
+        });
+    });
+
+    $(function () {
+        $.ajaxSetup({
+            headers: {
+                'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
+            }
+    });
+
+    $('body').on('click', '.editProduct', function () {
+        var product_id = $(this).data('id');
+        $.get("{{ url('/model/get/buy/due/data') }}" +'/'+ product_id , function (data) {
+
+            $('#modelHeading').html("Pay Due");
+            $('#saveBtn').val("edit-user");
+            $('#ajaxModel').modal('show');
+            $('#modal_id').val(data.id);
+            $('#user_id').val(data.user_id);
+            $('#supplier_name_modal').val(data.user_name);
+            $('#net_payable_modal').val(data.total);
+            $('#paid_modal').val(data.paid);
+            $('#due_modal').val(data.due);
+        })
+    });
+
+    $('#saveBtn').click(function (e) {
+
+            e.preventDefault();
+            $(this).html('Sending..');
+
+            $.ajax({
+            data: $('#productForm').serialize(),
+            url: "{{ url('/add/buy/due/from/modal') }}",
+            type: "POST",
+            dataType: 'json',
+
+            success: function (data) {
+                $('#productForm').trigger("reset");
+                $('#ajaxModel').modal('hide');
+                location.reload(true);
+            },
+
+            error: function (data) {
+                console.log('Error:', data);
+                $('#saveBtn').html('Error');
+            }
+        });
+    });
+});
+</script>
+@endsection
